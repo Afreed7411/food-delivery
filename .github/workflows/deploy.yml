@@ -1,0 +1,63 @@
+
+name: SwiftDrop CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  test-and-build:
+    name: Test and Build Docker Images
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Download project code
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # 2. Setup Python
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 3. Install backend dependencies
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+          pip install pytest httpx
+
+      # 4. Run Pytest
+      - name: Run Backend Tests
+        run: |
+          python -m pytest -v
+
+      # 5. Setup Docker Buildx
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # 6. Build Backend Image
+      - name: Build Backend Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: false
+          tags: swiftdrop-backend:latest
+
+      # 7. Build Frontend Image
+      - name: Build Frontend Docker Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: false
+          tags: swiftdrop-frontend:latest
+
+      # 8. Pipeline success
+      - name: Pipeline Completed
+        run: echo "SwiftDrop tests and Docker image builds completed successfully!"
